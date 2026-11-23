@@ -23,24 +23,16 @@
 
 #include "slam_gmapping/slam_gmapping.h"
 
-#include "tf2_ros/create_timer_ros.h"
-
 #define MAP_IDX(sx, i, j) ((sx) * (j) + (i))
 
 using std::placeholders::_1;
 
 SlamGmapping::SlamGmapping():
     Node("slam_gmapping"),
-    scan_filter_sub_(nullptr),
-    scan_filter_(nullptr),
     laser_count_(0),
     transform_thread_(nullptr)
 {
     buffer_ = std::make_shared<tf2_ros::Buffer>(get_clock());
-     auto timer_interface = std::make_shared<tf2_ros::CreateTimerROS>(
-        get_node_base_interface(),
-        get_node_timers_interface());
-    buffer_->setCreateTimerInterface(timer_interface);
     tfl_ = std::make_shared<tf2_ros::TransformListener>(*buffer_);
     node_ = std::shared_ptr<rclcpp::Node>(this, [](rclcpp::Node *) {});
     tfB_ = std::make_shared<tf2_ros::TransformBroadcaster>(node_);
@@ -101,16 +93,50 @@ void SlamGmapping::startLiveSlam() {
     entropy_publisher_ = this->create_publisher<std_msgs::msg::Float64>("entropy", rclcpp::SystemDefaultsQoS());
     sst_ = this->create_publisher<nav_msgs::msg::OccupancyGrid>("map", rclcpp::SystemDefaultsQoS());
     sstm_ = this->create_publisher<nav_msgs::msg::MapMetaData>("map_metadata", rclcpp::SystemDefaultsQoS());
-    scan_filter_sub_ = std::make_shared<message_filters::Subscriber<sensor_msgs::msg::LaserScan>>
-            (node_, "scan", rclcpp::SensorDataQoS().get_rmw_qos_profile());
-//    sub_ = this->create_subscription<sensor_msgs::msg::LaserScan>(
-//        "scan", rclcpp::SensorDataQoS(),
-//        std::bind(&SlamGmapping::laserCallback, this, std::placeholders::_1));
-    scan_filter_ = std::make_shared<tf2_ros::MessageFilter<sensor_msgs::msg::LaserScan>>
-            (*scan_filter_sub_, *buffer_, odom_frame_, 10, node_);
-    scan_filter_->registerCallback(std::bind(&SlamGmapping::laserCallback, this, std::placeholders::_1));
+    // Humble's async MessageFilter wait path can deadlock with the dedicated
+    // TF listener. Keep scan timestamps intact and poll a bounded queue instead.
+    // Both callbacks use the default mutually-exclusive callback group.
+    scan_sub_ = create_subscription<sensor_msgs::msg::LaserScan>(
+        "scan", rclcpp::SensorDataQoS(),
+        std::bind(&SlamGmapping::enqueueScan, this, _1));
+    scan_timer_ = create_wall_timer(std::chrono::milliseconds(20),
+        std::bind(&SlamGmapping::processPendingScans, this));
     transform_thread_ = std::make_shared<std::thread>
             (std::bind(&SlamGmapping::publishLoop, this, transform_publish_period_));
+}
+
+void SlamGmapping::enqueueScan(sensor_msgs::msg::LaserScan::ConstSharedPtr scan)
+{
+    if (pending_scans_.size() >= 20) {
+        pending_scans_.pop_front();
+        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000,
+            "Scan queue full while waiting for TF; dropping oldest scan");
+    }
+    pending_scans_.push_back({scan, std::chrono::steady_clock::now()});
+}
+
+void SlamGmapping::processPendingScans()
+{
+    // Bound each timer callback so subscriptions and services remain responsive.
+    for (int processed = 0; processed < 4 && !pending_scans_.empty(); ++processed) {
+        const auto pending = pending_scans_.front();
+        const auto& scan = pending.scan;
+        const rclcpp::Time stamp(scan->header.stamp);
+        const auto zero_timeout = rclcpp::Duration::from_seconds(0.0);
+        if (buffer_->canTransform(odom_frame_, scan->header.frame_id, stamp, zero_timeout) &&
+            buffer_->canTransform(base_frame_, scan->header.frame_id, stamp, zero_timeout)) {
+            pending_scans_.pop_front();
+            laserCallback(scan);
+            continue;
+        }
+        if (std::chrono::steady_clock::now() - pending.received_at < std::chrono::seconds(1)) {
+            break;
+        }
+        pending_scans_.pop_front();
+        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000,
+            "Dropping scan: TF %s -> %s/%s unavailable at scan timestamp after 1 second",
+            scan->header.frame_id.c_str(), odom_frame_.c_str(), base_frame_.c_str());
+    }
 }
 
 void SlamGmapping::publishLoop(double transform_publish_period){
@@ -142,7 +168,7 @@ bool SlamGmapping::getOdomPose(GMapping::OrientedPoint& gmap_pose, const rclcpp:
     geometry_msgs::msg::PoseStamped odom_pose;
     try
     {
-        buffer_->transform(centered_laser_pose_, odom_pose, odom_frame_, tf2::durationFromSec(1.0));
+        buffer_->transform(centered_laser_pose_, odom_pose, odom_frame_);
     }
     catch(tf2::TransformException& e)
     {
@@ -335,7 +361,7 @@ bool SlamGmapping::addScan(const sensor_msgs::msg::LaserScan::ConstSharedPtr sca
     GMapping::RangeReading reading(static_cast<unsigned int>(scan->ranges.size()),
                                    ranges_double,
                                    gsp_laser_,
-                                   scan->header.stamp.sec);
+                                   rclcpp::Time(scan->header.stamp).seconds());
 
     // ...but it deep copies them in RangeReading constructor, so we don't
     // need to keep our array around.
@@ -353,8 +379,6 @@ void SlamGmapping::laserCallback(sensor_msgs::msg::LaserScan::ConstSharedPtr sca
     laser_count_++;
     if ((laser_count_ % throttle_scans_) != 0)
         return;
-
-    tf2::TimePoint last_map_update = tf2::TimePointZero;
 
     // We can't initialize the mapper until we've got the first scan
     if(!got_first_scan_)
@@ -381,10 +405,11 @@ void SlamGmapping::laserCallback(sensor_msgs::msg::LaserScan::ConstSharedPtr sca
         map_to_odom_mutex_.unlock();
 
         tf2::TimePoint timestamp = tf2_ros::fromMsg(scan->header.stamp);
-        if(!got_map_ || (timestamp - last_map_update) > map_update_interval_)
+        if(!got_map_ || timestamp < last_map_update_ ||
+           (timestamp - last_map_update_) > map_update_interval_)
         {
             updateMap(scan);
-            last_map_update = tf2_ros::fromMsg(scan->header.stamp);
+            last_map_update_ = timestamp;
         }
     }
 }
@@ -515,8 +540,7 @@ void SlamGmapping::updateMap(const sensor_msgs::msg::LaserScan::ConstSharedPtr s
 void SlamGmapping::publishTransform()
 {
     map_to_odom_mutex_.lock();
-    rclcpp::Time tf_expiration = get_clock()->now() + rclcpp::Duration(
-            static_cast<int32_t>(static_cast<rcl_duration_value_t>(tf_delay_)), 0);
+    rclcpp::Time tf_expiration = get_clock()->now() + rclcpp::Duration::from_seconds(tf_delay_);
     geometry_msgs::msg::TransformStamped transform;
     transform.header.frame_id = map_frame_;
     transform.header.stamp = tf_expiration;

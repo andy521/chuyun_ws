@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.8)
+project(chuyun_mapping_3d LANGUAGES NONE)
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY launch config systemd DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS scripts/map_robot_pose DESTINATION lib/${PROJECT_NAME})
+ament_package()

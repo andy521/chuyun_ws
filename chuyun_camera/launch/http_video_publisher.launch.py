@@ -20,11 +20,6 @@ def _optional_bool(context, launch_config):
     return value in ("1", "true", "yes", "on")
 
 
-def _optional_int(context, launch_config):
-    value = context.perform_substitution(launch_config).strip()
-    return int(value) if value else None
-
-
 def _launch_setup(context, *args, **kwargs):
     params_file = LaunchConfiguration("params_file")
     string_params = {
@@ -49,17 +44,13 @@ def _launch_setup(context, *args, **kwargs):
         if value is not None:
             overrides[name] = value
 
-    jpeg_quality = _optional_int(context, LaunchConfiguration("jpeg_quality"))
-    if jpeg_quality is not None:
-        overrides["jpeg_quality"] = jpeg_quality
-
-    use_ffmpeg = _optional_bool(context, LaunchConfiguration("use_ffmpeg"))
-    if use_ffmpeg is not None:
-        overrides["use_ffmpeg"] = use_ffmpeg
-
     publish_raw = _optional_bool(context, LaunchConfiguration("publish_raw"))
     if publish_raw is not None:
         overrides["publish_raw"] = publish_raw
+
+    publish_compressed = _optional_bool(context, LaunchConfiguration("publish_compressed"))
+    if publish_compressed is not None:
+        overrides["publish_compressed"] = publish_compressed
 
     parameters = [context.perform_substitution(params_file)]
     if overrides:
@@ -124,19 +115,14 @@ def generate_launch_description():
             description="Seconds to wait before reconnect attempts.",
         ),
         DeclareLaunchArgument(
-            "use_ffmpeg",
-            default_value="",
-            description="Use OpenCV FFMPEG backend when true.",
-        ),
-        DeclareLaunchArgument(
-            "jpeg_quality",
-            default_value="",
-            description="JPEG quality for CompressedImage output, 1-100.",
-        ),
-        DeclareLaunchArgument(
             "publish_raw",
             default_value="",
-            description="Also publish raw RGB images on raw_topic when true.",
+            description="Publish raw BGR images on raw_topic when true.",
+        ),
+        DeclareLaunchArgument(
+            "publish_compressed",
+            default_value="",
+            description="Publish original JPEG frames on topic when true.",
         ),
         OpaqueFunction(function=_launch_setup),
     ])

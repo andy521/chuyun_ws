@@ -1,0 +1,19 @@
+[Unit]
+Description=Chuyun Astra Pro 3D mapping
+Wants=astra-pro-depth.service leap_ros_bringup.service
+After=astra-pro-depth.service leap_ros_bringup.service
+
+[Service]
+Type=simple
+User=root
+Environment=HOME=/root
+Environment=ROS_DOMAIN_ID=0
+Environment=ROS_LOCALHOST_ONLY=0
+WorkingDirectory=/root/chuyun_ws
+ExecStart=/bin/bash -c 'source /root/chuyun_ws/install/setup.bash && exec ros2 launch chuyun_mapping_3d mapping.launch.py'
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

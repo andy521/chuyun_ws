@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+import os
+import threading
+
+import rclpy
+from geometry_msgs.msg import PoseStamped, TransformStamped
+from nav_msgs.msg import Odometry
+from rclpy.context import Context
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
+from rtabmap_msgs.msg import MapGraph
+from tf2_geometry_msgs import do_transform_pose
+
+
+class MapRobotPose(Node):
+    def __init__(self):
+        super().__init__('map_robot_pose')
+        self.correction = None
+        self.create_subscription(MapGraph, 'mapGraph', self.on_graph, 1)
+        self.pose_pub = self.create_publisher(PoseStamped, 'robot_pose', 1)
+        self.odom_pub = self.create_publisher(Odometry, 'chassis_odom', 5)
+
+    def on_graph(self, graph):
+        if graph.header.frame_id == 'map_3d' and graph.poses_id:
+            self.correction = TransformStamped(header=graph.header, child_frame_id='odom',
+                                               transform=graph.map_to_odom)
+
+    def on_odom(self, odom):
+        if odom.header.frame_id != 'odom' or odom.child_frame_id != 'base_footprint':
+            return
+        age = self.get_clock().now() - Time.from_msg(odom.header.stamp)
+        if not -50_000_000 <= age.nanoseconds <= 2_000_000_000:
+            return
+        self.odom_pub.publish(odom)
+        correction = self.correction
+        if correction is not None and self.pose_pub.get_subscription_count():
+            msg = PoseStamped()
+            msg.header.frame_id = correction.header.frame_id
+            msg.header.stamp = odom.header.stamp
+            msg.pose = do_transform_pose(odom.pose.pose, correction)
+            self.pose_pub.publish(msg)
+
+
+def main():
+    rclpy.init()
+    mapper = MapRobotPose()
+    # Read odometry using the normal ROS domain network.
+    old = os.environ.get('ROS_LOCALHOST_ONLY')
+    local = Context()
+    try:
+        os.environ['ROS_LOCALHOST_ONLY'] = '0'
+        local.init(args=[])
+        reader = Node('chassis_odometry_reader', namespace='/mapping_3d', context=local,
+                      use_global_arguments=False)
+    finally:
+        if old is None:
+            os.environ.pop('ROS_LOCALHOST_ONLY', None)
+        else:
+            os.environ['ROS_LOCALHOST_ONLY'] = old
+    reader.create_subscription(Odometry, '/odometry/filtered', mapper.on_odom, qos_profile_sensor_data)
+    executor = SingleThreadedExecutor(context=local)
+    executor.add_node(reader)
+    thread = threading.Thread(target=executor.spin, daemon=True)
+    thread.start()
+    try:
+        rclpy.spin(mapper)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        executor.shutdown()
+        thread.join()
+        reader.destroy_node()
+        local.try_shutdown()
+        mapper.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,15 @@
+# Reference supplied by the operator. Model angles are a provisional folded
+# pose, not encoder readings. Ordering is the MCU Float32MultiArray ordering.
+joints: [joint_1, joint_2, joint_3, joint_4, gripper_drive_left_joint]
+reference_servo_deg: [90, 0, 180, 180, 180]
+# Servo 1 at 90 is centered. Positive URDF Z turns left. The three pitch
+# offsets approximate the folded reference in the photograph. Positive
+# pitch moves forward. Gripper closed/open use the SRDF -0.15/+0.15 rad.
+reference_model_deg: [0, -89.9, 89.9, 89.9, -8.594366926962348]
+servo_per_model_degree: [1, 1, 1, 1, -2.327105669325773]
+# Operator-confirmed absolute servo ranges. Gripper 180 closed and 140 open.
+live_min_deg: [0, 0, 0, 0, 140]
+live_max_deg: [180, 180, 180, 180, 180]
+live_speed_deg_s: 15
+default_velocity_scaling_factor: 1.0
+default_acceleration_scaling_factor: 1.0

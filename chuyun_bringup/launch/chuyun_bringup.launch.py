@@ -1,7 +1,8 @@
 import os
 
 from launch import LaunchDescription
-from launch.actions import TimerAction
+from launch.actions import TimerAction, IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
@@ -13,37 +14,13 @@ def generate_launch_description():
         package='chuyun_bringup'
     ).find('chuyun_bringup')
 
-    # 1. 获取机器人 URDF
-    description_package = 'chuyun_description'
-    urdf_name = 'chuyun.urdf'
-
-    description_share = FindPackageShare(
-        package=description_package
-    ).find(description_package)
-
-    urdf_model_path = os.path.join(
-        description_share,
-        'urdf',
-        urdf_name
-    )
-
-    # 2. robot_state_publisher
-    robot_state_publisher_node = Node(
-        package='robot_state_publisher',
-        executable='robot_state_publisher',
-        name='robot_state_publisher',
-        arguments=[urdf_model_path],
-        output='screen'
-    )
-
-    # 3. joint_state_publisher
-    joint_state_publisher_node = Node(
-        package='joint_state_publisher',
-        executable='joint_state_publisher',
-        name='joint_state_publisher',
-        arguments=[urdf_model_path],
-        output='screen'
-    )
+    # systemd manages the model independently so a switch leaves EKF and joystick running.
+    model_nodes = []
+    if os.environ.get('CHUYUN_EXTERNAL_MODEL') != '1':
+        description_share = FindPackageShare('chuyun_description').find('chuyun_description')
+        model_nodes.append(IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(description_share, 'launch', 'display.launch.py')),
+            launch_arguments={'use_gui':'false', 'rviz':'false', 'joint_topic':'/joint_states'}.items()))
 
     # 4. 为 MCU 传感器数据补齐协方差，再输入 EKF
     ekf_input_adapter_node = Node(
@@ -67,13 +44,24 @@ def generate_launch_description():
     delayed_nodes = TimerAction(
         period=2.0,
         actions=[
-            joint_state_publisher_node,
-            robot_state_publisher_node,
+            *model_nodes,
             ekf_input_adapter_node,
             ekf_filter_node,
         ]
     )
 
+    # 手柄驱动与遥控节点并入底盘启动；接收器缺失时驱动会等待重连。
+    gamepad_node = Node(
+        package='chuyun_joy', executable='gamepad_node',
+        name='gamepad', output='screen', respawn=True, respawn_delay=3.0
+    )
+    joy_teleop_node = Node(
+        package='chuyun_joy_teleop', executable='joy_teleop_node',
+        name='joy_teleop', output='screen', respawn=True, respawn_delay=3.0
+    )
+
     return LaunchDescription([
         delayed_nodes,
+        gamepad_node,
+        joy_teleop_node,
     ])

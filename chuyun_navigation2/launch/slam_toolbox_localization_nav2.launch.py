@@ -1,6 +1,6 @@
 import os
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_share_directory, get_package_prefix
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -11,6 +11,9 @@ from nav2_common.launch import RewrittenYaml
 
 def generate_launch_description():
     chuyun_navigation2_dir = get_package_share_directory('chuyun_navigation2')
+    source_prefix = '/root/slam_ws/install/slam_toolbox'
+    if os.path.realpath(get_package_prefix('slam_toolbox')) != source_prefix:
+        raise RuntimeError('Source SLAM Toolbox required; source /root/slam_ws/install/local_setup.bash')
     slam_toolbox_share = get_package_share_directory('slam_toolbox')
     nav2_bringup_share = get_package_share_directory('nav2_bringup')
 

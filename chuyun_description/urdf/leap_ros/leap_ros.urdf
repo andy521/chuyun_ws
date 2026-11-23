@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<robot name="chuyun">
+<robot name="leap_ros">
   <material name="dark_gray">
     <color rgba="0.08 0.08 0.08 1.0"/>
   </material>
@@ -39,7 +39,7 @@
     <visual>
       <origin xyz="0.00225 0 -0.00925" rpy="0 0 1.57079632679"/>
       <geometry>
-        <mesh filename="package://chuyun_description/meshes/chassis.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://chuyun_description/meshes/leap_ros/chassis.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="blue"/>
     </visual>
@@ -54,7 +54,7 @@
     <visual>
       <origin xyz="0.053 0 0.020298" rpy="0 0 1.57079632679"/>
       <geometry>
-        <mesh filename="package://chuyun_description/meshes/drive_wheels.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://chuyun_description/meshes/leap_ros/drive_wheels.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="matte_black"/>
     </visual>
@@ -85,7 +85,7 @@
     <visual>
       <origin xyz="-0.06294 0.00001 0.0419" rpy="0 0 1.57079632679"/>
       <geometry>
-        <mesh filename="package://chuyun_description/meshes/caster_wheel.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://chuyun_description/meshes/leap_ros/caster_wheel.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="matte_black"/>
     </visual>
@@ -100,7 +100,7 @@
     <visual>
       <origin xyz="0.027 0 -0.0145" rpy="0 0 1.57079632679"/>
       <geometry>
-        <mesh filename="package://chuyun_description/meshes/battery.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://chuyun_description/meshes/leap_ros/battery.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="dark_gray"/>
     </visual>
@@ -115,7 +115,7 @@
     <visual>
       <origin xyz="0.027 0.000108 -0.027255" rpy="0 0 1.57079632679"/>
       <geometry>
-        <mesh filename="package://chuyun_description/meshes/controller.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://chuyun_description/meshes/leap_ros/controller.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="silver"/>
     </visual>
@@ -130,7 +130,7 @@
     <visual>
       <origin xyz="0.029154 0 0.0203" rpy="0 0 1.57079632679"/>
       <geometry>
-        <mesh filename="package://chuyun_description/meshes/tt_motor.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://chuyun_description/meshes/leap_ros/tt_motor.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="dark_gray"/>
     </visual>
@@ -145,7 +145,7 @@
     <visual>
       <origin xyz="0.02495 -0.000062 -0.07295" rpy="0 0 1.57079632679"/>
       <geometry>
-        <mesh filename="package://chuyun_description/meshes/lidar.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://chuyun_description/meshes/leap_ros/lidar.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="matte_black"/>
     </visual>
@@ -160,7 +160,7 @@
     <visual>
       <origin xyz="-0.045466 0.000603 -0.061658" rpy="0 0 1.57079632679"/>
       <geometry>
-        <mesh filename="package://chuyun_description/meshes/camera.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://chuyun_description/meshes/leap_ros/camera.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="matte_black"/>
     </visual>
@@ -175,7 +175,7 @@
     <visual>
       <origin xyz="-0.040401 0 -0.0215" rpy="0 0 1.57079632679"/>
       <geometry>
-        <mesh filename="package://chuyun_description/meshes/ultrasonic.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://chuyun_description/meshes/leap_ros/ultrasonic.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="silver"/>
     </visual>

@@ -5,6 +5,9 @@ Chuyun 机器人的 ROS 2 工作空间源码。仓库根目录对应工作空间
 ## 工作空间包
 
 - `chuyun_bringup`：底盘节点、里程计和 TF 处理及启动文件。
+- `chuyun_arm_bridge`：机械臂控制桥接。
+- `chuyun_joy`、`chuyun_joy_teleop`：手柄输入与遥控。
+- `chuyun_mapping_3d`：三维建图配置、启动与辅助脚本。
 - `chuyun_camera`：HTTP/MJPEG 摄像头流发布节点。
 - `chuyun_cartographer`：Cartographer 配置和启动文件。
 - `chuyun_description`：机器人 URDF、模型和 RViz 资源。
@@ -36,6 +39,6 @@ colcon build --packages-select chuyun_description
 
 ## 资源位置
 
-- 机器人描述：`chuyun_description/urdf/chuyun.urdf`。
+- 机器人描述：`chuyun_description/urdf/` 下的 `leap_ros/`、`leap_ros_max/` 和 `leap_ros_pro/`。
 - 视觉模型：`chuyun_description/meshes/`。
 - 导航地图：`chuyun_navigation2/maps/`。

@@ -27,6 +27,8 @@ if(NOT xrceagent_FOUND)
                 https://github.com/eProsima/Micro-XRCE-DDS-Agent.git
             GIT_TAG
                 v2.4.2
+            PATCH_COMMAND
+                ${CMAKE_COMMAND} -DSOURCE_DIR=<SOURCE_DIR> -P ${PROJECT_SOURCE_DIR}/cmake/ConfigureHostDomain.cmake
             PREFIX
                 ${PROJECT_BINARY_DIR}/agent
             INSTALL_DIR

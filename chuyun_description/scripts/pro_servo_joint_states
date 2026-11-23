@@ -1,0 +1,5 @@
+#!/usr/bin/python3
+from chuyun_description.pro_feedback import main
+
+if __name__ == '__main__':
+    main()

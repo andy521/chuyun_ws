@@ -14,6 +14,10 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 find_package(ament_cmake REQUIRED)
+find_package(nav2_msgs REQUIRED)
+find_package(rclcpp_action REQUIRED)
+find_package(nlohmann_json REQUIRED)
+find_package(action_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -59,6 +63,16 @@ install(TARGETS lite_navigation_core lite_navigation_node
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
+
+add_executable(nav2_web_adapter src/nav2_web_adapter.cpp)
+ament_target_dependencies(nav2_web_adapter rclcpp action_msgs std_msgs)
+install(TARGETS nav2_web_adapter DESTINATION lib/${PROJECT_NAME})
+
+add_executable(web_navigation_bridge src/web_navigation_bridge.cpp)
+ament_target_dependencies(web_navigation_bridge
+  rclcpp rclcpp_action action_msgs nav2_msgs geometry_msgs std_msgs tf2 tf2_ros)
+target_link_libraries(web_navigation_bridge nlohmann_json::nlohmann_json)
+install(TARGETS web_navigation_bridge DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY include/
   DESTINATION include

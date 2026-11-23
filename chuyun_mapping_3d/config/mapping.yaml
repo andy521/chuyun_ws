@@ -1,0 +1,36 @@
+/mapping_3d/depth_cloud:
+  ros__parameters:
+    approx_sync: false
+    qos: 2
+    qos_camera_info: 2
+    decimation: 4
+    min_depth: 0.45
+    max_depth: 5.0
+    voxel_size: 0.04
+
+/mapping_3d/rtabmap:
+  ros__parameters:
+    frame_id: base_footprint
+    # Use timestamped on-board EKF messages synchronized with the depth scans.
+    odom_frame_id: ""
+    approx_sync: true
+    map_frame_id: map_3d
+    publish_tf: false
+    wait_for_transform: 0.3
+    subscribe_rgb: false
+    subscribe_depth: false
+    subscribe_scan_cloud: true
+    qos_scan: 2
+    # Store 3D keyframe scans. Geometry-based proximity matching uses ICP.
+    Reg/Strategy: "1"
+    Reg/Force3DoF: "true"
+    Kp/MaxFeatures: "-1"
+    RGBD/ProximityBySpace: "true"
+    RGBD/ProximityPathMaxNeighbors: "1"
+    RGBD/LinearUpdate: "0.12"
+    RGBD/AngularUpdate: "0.12"
+    Rtabmap/DetectionRate: "2.0"
+    Grid/Sensor: "0"
+    Grid/3D: "true"
+    Grid/CellSize: "0.05"
+    Grid/RangeMax: "5.0"

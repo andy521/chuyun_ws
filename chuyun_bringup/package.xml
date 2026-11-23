@@ -25,6 +25,8 @@
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>chuyun_description</exec_depend>
+  <exec_depend>chuyun_joy</exec_depend>
+  <exec_depend>chuyun_joy_teleop</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>joint_state_publisher</exec_depend>
 

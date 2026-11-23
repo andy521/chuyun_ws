@@ -26,6 +26,8 @@
 #include <mutex>
 #include <thread>
 #include <memory>
+#include <chrono>
+#include <deque>
 
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/laser_scan.hpp"
@@ -36,11 +38,10 @@
 #include "geometry_msgs/msg/pose_stamped.hpp"
 #include "geometry_msgs/msg/transform_stamped.hpp"
 #include "tf2_geometry_msgs/tf2_geometry_msgs.h"
+#include "tf2_ros/buffer.h"
 #include "tf2_ros/transform_listener.h"
 #include "tf2_ros/transform_broadcaster.h"
 #include "tf2/utils.h"
-#include "message_filters/subscriber.h"
-#include "tf2_ros/message_filter.h"
 
 #include "gmapping/gridfastslam/gridslamprocessor.h"
 #include "gmapping/sensor/sensor_base/sensor.h"
@@ -67,8 +68,15 @@ private:
     std::shared_ptr<tf2_ros::Buffer> buffer_;
     std::shared_ptr<tf2_ros::TransformListener> tfl_;
 
-    std::shared_ptr<message_filters::Subscriber<sensor_msgs::msg::LaserScan>> scan_filter_sub_;
-    std::shared_ptr<tf2_ros::MessageFilter<sensor_msgs::msg::LaserScan >> scan_filter_;
+    struct PendingScan {
+        sensor_msgs::msg::LaserScan::ConstSharedPtr scan;
+        std::chrono::steady_clock::time_point received_at;
+    };
+    rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_sub_;
+    rclcpp::TimerBase::SharedPtr scan_timer_;
+    std::deque<PendingScan> pending_scans_;
+    void enqueueScan(sensor_msgs::msg::LaserScan::ConstSharedPtr scan);
+    void processPendingScans();
     std::shared_ptr<tf2_ros::TransformBroadcaster> tfB_;
 
     GMapping::GridSlamProcessor* gsp_;
@@ -90,6 +98,7 @@ private:
     nav_msgs::msg::OccupancyGrid map_;
 
     tf2::Duration map_update_interval_;
+    tf2::TimePoint last_map_update_ = tf2::TimePointZero;
     tf2::Transform map_to_odom_;
     std::mutex map_to_odom_mutex_;
     std::mutex map_mutex_;
